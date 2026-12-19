@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>BJJ Keller</title>
+    <meta name="description" content="BJJ-Techniken als Ketten aus einzelnen Aktionen üben." />
+    <meta name="theme-color" content="#0b0a09" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BJJ Keller" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./src/ui/styles.css" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="vignette"></div>
+
+    <div id="hud" class="hidden">
+      <button id="pause" class="corner" aria-label="Pause und Menü"></button>
+      <p id="where"></p>
+      <button id="camera" class="corner" aria-label="Kamera wechseln"></button>
+      <p id="fps" hidden></p>
+      <div id="stick"><i></i></div>
+      <div id="actions">
+        <button class="act a0 empty"></button>
+        <button class="act a1 empty"></button>
+        <button class="act a2 empty"></button>
+        <button class="act a3 empty"></button>
+      </div>
+      <div id="info"></div>
+      <p id="toast" role="status"></p>
+    </div>
+
+    <main id="menu" class="hidden">
+      <section class="modes">
+        <h1>BJJ Keller</h1>
+        <button id="start"><b>Freies Rollen</b><span>Start im Stand</span></button>
+        <ul class="later">
+          <li><b>Technik-Drill</b><span>Phase 5</span></li>
+          <li><b>Escape-Drill</b><span>Phase 5</span></li>
+          <li><b>Technik-Bibliothek</b><span>Phase 5</span></li>
+        </ul>
+        <p class="version">Phase 1 von 5, Version %VERSION%</p>
+      </section>
+      <section class="options" data-scroll>
+        <h2>Widerstand</h2>
+        <div id="belts"></div>
+        <p class="note">Zeigt bisher nur die Gürtelfarbe. Verteidigen lernt er in Phase 3.</p>
+        <div id="rows"></div>
+      </section>
+    </main>
+
+    <div id="loading"><h1>BJJ Keller</h1><p>Licht geht an …</p></div>
+    <div id="rotate"><p>Dreh dein iPad ins Querformat.</p></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
