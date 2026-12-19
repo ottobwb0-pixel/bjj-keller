@@ -28,5 +28,7 @@ export const qualityLevels: Record<Quality, { pixelRatio: number; shadowSize: nu
 /** Halbe Mattenbreite minus Sicherheitsabstand für den Standpunkt */
 export const MAT_HALF = 2.5
 export const MAT_LIMIT = 2.15
+/** Am Boden näher zur Mitte, weil liegende Körper bis zu 0,9 m über den Standpunkt hinausragen */
+export const GROUND_LIMIT = 1.45
 export const ROOM_HALF = 4.5
 export const ROOM_HEIGHT = 2.8

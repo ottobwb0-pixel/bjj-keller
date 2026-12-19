@@ -1,3 +1,4 @@
+import { groundPoses } from './ground-poses.ts'
 import type { FighterPose, FootSpec, HandSpec, PairPose, Vec3 } from './types.ts'
 
 /*
@@ -155,6 +156,7 @@ const backOpponent = pose(stance, {
 const GRIP_DIST = 0.86
 
 export const poses: Record<string, PairPose> = {
+  ...groundPoses,
   neutral: { player: stance, opponent: at(stance, [0, 1.35, 180]) },
   'grips-gi': { player: gripPlayer, opponent: at(gripOpponent, [0, GRIP_DIST, 180]) },
   'grips-nogi': { player: tiePlayer, opponent: at(tieOpponent, [0, 0.8, 180]) },

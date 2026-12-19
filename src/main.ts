@@ -1,15 +1,21 @@
 import { ACESFilmicToneMapping, WebGLRenderer } from 'three'
 import { Input } from './core/Input.ts'
+import { Progress } from './core/progress.ts'
 import { loadSettings, saveSettings, type Settings } from './core/settings.ts'
+import { Sound } from './core/Sound.ts'
 import { belts, qualityLevels } from './data/config.ts'
-import { states } from './data/graph.ts'
+import { actionsFor, states } from './data/graph.ts'
+import { poses } from './data/poses.ts'
+import { deepest } from './figures/contact.ts'
 import { Fighter } from './figures/Fighter.ts'
 import { CameraRig } from './game/CameraRig.ts'
 import { Match } from './game/Match.ts'
+import { Session, type Plan, type Result } from './game/Session.ts'
 import { Cellar } from './scene/Cellar.ts'
 import { Hud } from './ui/Hud.ts'
 import { icon } from './ui/icons.ts'
 import { Menu } from './ui/Menu.ts'
+import { PoseEditor } from './ui/PoseEditor.ts'
 
 const debug = new URLSearchParams(location.search).has('debug')
 const settings = loadSettings()
@@ -35,16 +41,19 @@ async function boot(): Promise<void> {
     gi: { skin: '#a56f4e', hair: '#120e0c', cloth: '#1f3157', trim: '#2a4070', shorts: '#222222' },
     nogi: { skin: '#a56f4e', hair: '#120e0c', cloth: '#23396a', trim: '#16203a', shorts: '#191b22' },
   }, settings.mode)
-  player.setBelt('#e9e4d8')
   cellar.scene.add(player.group, opponent.group)
 
   const rig = new CameraRig()
   const hud = new Hud()
   const match = new Match(player, opponent, settings.mode)
   const input = new Input(canvas, $('#stick'))
-  const menu = new Menu(settings)
+  const progress = new Progress()
+  const sound = new Sound()
+  const session = new Session(match, hud, sound, progress, settings)
+  const menu = new Menu(settings, progress)
   const fpsBox = $('#fps')
   let playing = false, started = false
+  let result: Result | null = null
   let pixelRatio = 1, scaleDown = 1
 
   const resize = (): void => {
@@ -59,13 +68,15 @@ async function boot(): Promise<void> {
   }
   const apply = (key: keyof Settings): void => {
     if (key === 'view') applyView()
-    if (key === 'belt') opponent.setBelt((belts.find((b) => b.id === settings.belt) ?? belts[1]).color)
-    if (key === 'mode') match.setMode(settings.mode)
+    if (key === 'mode' && match.mode !== settings.mode) { match.setMode(settings.mode); started = false; menu.ended() }
+    if (key === 'atmo') sound.setAtmo(settings.atmo)
+    if (key === 'effects') sound.setEffects(settings.effects)
     if (key === 'tempo') match.tempo = settings.tempo
     if (key === 'quality') { scaleDown = 1; cellar.setQuality(settings.quality, renderer); resize() }
     if (key === 'showFps') fpsBox.hidden = !(settings.showFps || debug)
   }
   const setPlaying = (on: boolean): void => {
+    if (!on && result) return
     playing = on
     if (on) started = true
     input.release()
@@ -76,11 +87,28 @@ async function boot(): Promise<void> {
     menu.show(!on, started)
   }
 
-  match.onChange = (state, actions, action) => { hud.setState(state, actions, !action); hud.setBusy(true) }
-  match.onReady = () => hud.setBusy(false)
-  match.onLocked = (a) => hud.say(`${a.label} kommt in Phase ${a.phase}.`)
+  const play = (plan: Plan): void => {
+    result = null
+    hud.showResult(null)
+    hud.lock(false)
+    setPlaying(true)
+    session.start(plan)
+  }
+  session.onLook = (mine, his) => { player.setBelt(belts[Math.max(1, mine)].color); opponent.setBelt(belts[his].color) }
+  session.onResult = (r) => { result = r; started = false; input.release(); input.enabled = false; hud.showResult(r) }
+  hud.onResultButton = (i) => {
+    const to = result?.buttons[i]?.plan
+    if (!to) return
+    if (to !== 'menu') { play(to); return }
+    result = null
+    hud.showResult(null)
+    menu.goto(session.plan.kind === 'drill' && !session.plan.career ? 'library' : 'career')
+    setPlaying(false)
+  }
   hud.onAction = (a) => match.perform(a)
-  menu.onStart = () => setPlaying(true)
+  menu.onPlay = play
+  menu.onContinue = () => setPlaying(true)
+  menu.onGi = () => player.setGi(progress.gi.id === 'white' ? null : progress.gi.cloth)
   menu.onSetting = (key, value) => {
     settings[key] = value
     saveSettings(settings)
@@ -107,12 +135,15 @@ async function boot(): Promise<void> {
   $('#camera').addEventListener('click', switchView)
   addEventListener('resize', resize)
 
-  for (const k of Object.keys(settings) as (keyof Settings)[]) if (k !== 'mode') apply(k)
+  for (const k of Object.keys(settings) as (keyof Settings)[]) apply(k)
+  menu.onGi()
+  session.onLook(progress.belt, Math.max(0, belts.findIndex((b) => b.id === settings.belt)))
   match.reset()
 
   let last = performance.now(), frames = 0, windowStart = last, slow = 0
   const tick = (now: number): void => {
     requestAnimationFrame(tick)
+    if (debug && (window as unknown as { __bjj?: { paused?: boolean } }).__bjj?.paused) { last = now; return }
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
     last = now
 
@@ -120,8 +151,12 @@ async function boot(): Promise<void> {
     const s = input.read()
     const h = rig.heading
     const wx = Math.sin(h) * s.y - Math.cos(h) * s.x, wz = Math.cos(h) * s.y + Math.sin(h) * s.x
-    match.update(dt, wx, wz)
-    rig.update(dt, player, opponent, match.heading)
+    // In der Pause steht der Kampf still
+    match.update(playing || !started ? dt : 0, wx, wz)
+    if (playing) session.update(dt * match.tempo)
+    sound.update()
+    rig.update(dt, player, opponent, match.heading, match.grounded)
+    player.hideHead(settings.view === 'first' && !rig.showcase && !rig.outside)
     cellar.update(now / 1000, rig.camera, pixelRatio)
     renderer.render(cellar.scene, rig.camera)
 
@@ -144,7 +179,14 @@ async function boot(): Promise<void> {
   $('#loading').classList.add('done')
 
   if (debug) {
-    Object.assign(window, { __bjj: { match, rig, player, opponent, renderer, cellar, states, setPlaying, bootMs: performance.now() - t0 } })
+    const shot = (yaw: number, pitch: number, radius: number): void => {
+      rig.pose(yaw, pitch, radius)
+      rig.update(0, player, opponent, match.heading)
+      cellar.update(1, rig.camera, pixelRatio)
+      renderer.render(cellar.scene, rig.camera)
+    }
+    new PoseEditor(match, poses)
+    Object.assign(window, { __bjj: { poses, session, hud, progress, play, actionsFor, shot, deepest: () => deepest(player.body, opponent.body), paused: false, match, rig, player, opponent, renderer, cellar, states, setPlaying, bootMs: performance.now() - t0 } })
   }
 }
 

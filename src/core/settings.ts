@@ -8,12 +8,24 @@ export interface Settings {
   mode: GiMode
   tempo: number
   quality: Quality
-  showHint: boolean
+  /** Gegnertyp im Training */
+  style: string
+  /** Startposition im Freien Rollen */
+  start: string
+  /** Hilfen */
+  showNext: boolean
+  showNames: boolean
+  explain: boolean
+  atmo: boolean
+  effects: boolean
   showFps: boolean
 }
 
 const KEY = 'bjj-keller.settings.v1'
-const defaults: Settings = { view: 'third', belt: 'white', mode: 'gi', tempo: 1, quality: 'high', showHint: true, showFps: false }
+const defaults: Settings = {
+  view: 'third', belt: 'white', mode: 'gi', tempo: 1, quality: 'high', style: 'allround', start: 'stand.neutral',
+  showNext: true, showNames: true, explain: true, atmo: true, effects: true, showFps: false,
+}
 
 export function loadSettings(): Settings {
   try {

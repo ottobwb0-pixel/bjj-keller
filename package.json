@@ -1,11 +1,12 @@
 {
   "name": "bjj-keller",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "validate": "node scripts/validate.ts",
+    "simulate": "node scripts/simulate.ts",
     "typecheck": "tsc",
     "prebuild": "npm run validate && npm run typecheck",
     "build": "vite build",

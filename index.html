@@ -15,6 +15,7 @@
     <link rel="apple-touch-icon" href="./icons/icon-180.png" />
     <link rel="icon" type="image/png" href="./icons/icon-192.png" />
     <link rel="stylesheet" href="./src/ui/styles.css" />
+    <link rel="stylesheet" href="./src/ui/menu.css" />
   </head>
   <body>
     <canvas id="view"></canvas>
@@ -24,7 +25,12 @@
       <button id="pause" class="corner" aria-label="Pause und Menü"></button>
       <p id="where"></p>
       <button id="camera" class="corner" aria-label="Kamera wechseln"></button>
+      <div id="score" hidden></div>
+      <ol id="steps" hidden></ol>
+      <div id="banner"></div>
       <p id="fps" hidden></p>
+      <div id="fade"></div>
+      <p id="stickhint"></p>
       <div id="stick"><i></i></div>
       <div id="actions">
         <button class="act a0 empty"></button>
@@ -34,25 +40,16 @@
       </div>
       <div id="info"></div>
       <p id="toast" role="status"></p>
+      <div id="result" role="dialog" aria-label="Ergebnis"></div>
     </div>
 
     <main id="menu" class="hidden">
-      <section class="modes">
+      <div class="side">
         <h1>BJJ Keller</h1>
-        <button id="start"><b>Freies Rollen</b><span>Start im Stand</span></button>
-        <ul class="later">
-          <li><b>Technik-Drill</b><span>Phase 5</span></li>
-          <li><b>Escape-Drill</b><span>Phase 5</span></li>
-          <li><b>Technik-Bibliothek</b><span>Phase 5</span></li>
-        </ul>
-        <p class="version">Phase 1 von 5, Version %VERSION%</p>
-      </section>
-      <section class="options" data-scroll>
-        <h2>Widerstand</h2>
-        <div id="belts"></div>
-        <p class="note">Zeigt bisher nur die Gürtelfarbe. Verteidigen lernt er in Phase 3.</p>
-        <div id="rows"></div>
-      </section>
+        <nav aria-label="Bereiche"></nav>
+        <p class="version">Version %VERSION%</p>
+      </div>
+      <div id="page" data-scroll></div>
     </main>
 
     <div id="loading"><h1>BJJ Keller</h1><p>Licht geht an …</p></div>
